@@ -109,7 +109,7 @@ class OCRManager:
                         translated_text = self.translate_text(text, source_language, target_language)
                         translated_text = translated_text.format(*translate_named_items(match_array))
                         chat_box.delete('1.0', 'end')
-                        chat_box.insert('end', f"{translated_text.replace('\n\n', '\n')}\n")
+                        chat_box.insert('end', translated_text.replace("\n\n", "\n") + "\n")
                         chat_box.see('end')
                     time.sleep(3)
                 except Exception as e:
@@ -168,8 +168,40 @@ def translate_named_items(name_list):
     return translated_list
 
 
+# --- Dark Mode Toggle ---
+dark_mode = False  # Keep track of theme state
 
+style = None  # Global style object
 
+def toggle_theme():
+    global dark_mode, style
+    dark_mode = not dark_mode
+
+    if dark_mode:
+        root.configure(bg="#2E2E2E")
+
+        # Text & Entry fields
+        chat_box.configure(bg="#1E1E1E", fg="white", insertbackground="white")
+        user_input_field.configure(bg="#1E1E1E", fg="white", insertbackground="white")
+
+        # Apply ttk dark style
+        style.theme_use("default")
+        style.configure("TLabel", background="#2E2E2E", foreground="white")
+        style.configure("TButton", background="#3A3A3A", foreground="white")
+        style.map("TButton", background=[("active", "#505050")])
+        style.configure("TCombobox", fieldbackground="#1E1E1E", background="#3A3A3A", foreground="white")
+        
+    else:
+        root.configure(bg="SystemButtonFace")
+
+        chat_box.configure(bg="white", fg="black", insertbackground="black")
+        user_input_field.configure(bg="white", fg="black", insertbackground="black")
+
+        # Reset ttk to light
+        style.theme_use("default")
+        style.configure("TLabel", background="SystemButtonFace", foreground="black")
+        style.configure("TButton", background="SystemButtonFace", foreground="black")
+        style.configure("TCombobox", fieldbackground="white", background="SystemButtonFace", foreground="black")
 
 # Initialize managers
 bounding_box_manager = BoundingBoxManager()
@@ -228,5 +260,40 @@ def copy_translated_message():
         print(f"Translated message copied: {translated_message}")
 
 ttk.Button(root, text="Copy Translated", command=copy_translated_message).grid(row=7, column=1, pady=5)
+
+# ---------- THEME SETUP ----------
+style = ttk.Style()
+current_theme = "light"
+
+def apply_theme(theme):
+    global current_theme
+    current_theme = theme
+
+    if theme == "dark":
+        bg = "#1e1e1e"
+        fg = "#ffffff"
+        entry_bg = "#2d2d2d"
+        entry_fg = "#ffffff"
+    else:  # light
+        bg = "#ffffff"
+        fg = "#000000"
+        entry_bg = "#ffffff"
+        entry_fg = "#000000"
+
+    root.configure(bg=bg)
+    style.configure("TLabel", background=bg, foreground=fg)
+    style.configure("TButton", background=bg, foreground=fg)
+    style.configure("TCombobox", fieldbackground=entry_bg, foreground=entry_fg)
+
+    # Update chat box + entry manually (since they’re tk widgets)
+    chat_box.configure(bg=entry_bg, fg=entry_fg, insertbackground=fg)
+    user_input_field.configure(bg=entry_bg, fg=entry_fg, insertbackground=fg)
+
+# Toggle Button
+toggle_button = ttk.Button(root, text="Toggle Dark Mode", command=toggle_theme)
+toggle_button.grid(row=0, column=2, padx=10, pady=5, sticky="ne")
+
+# ---------- INITIAL THEME ----------
+apply_theme("light")
 
 root.mainloop()
